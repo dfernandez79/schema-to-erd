@@ -273,8 +273,7 @@ const rightAngled = (route: Point[]): boolean => {
 
 /**
  * Whether D2's route runs in right angles from the side of one row to the side
- * of the other, as ELK's do, except the arrow from a table to itself, which ELK
- * sends out of the table's bottom.
+ * of the other, as ELK's do.
  */
 const joinsRows = (route: Point[], from: Box, to: Box): boolean => {
   const [first, second] = route;
@@ -424,6 +423,7 @@ const renderExcalidraw = async (schema: Schema, options: RenderOptions): Promise
   const measured = schema.tables.map(table => measure(table, options));
   const source = renderD2(schema, {
     ...options,
+    hyphenated: true,
     tableSizes: new Map(measured.map(m => [m.table.name, m])),
   });
   const { diagram } = await withD2(d2 => layOut(d2, source, options.layout));
@@ -476,11 +476,13 @@ const renderExcalidraw = async (schema: Schema, options: RenderOptions): Promise
       elements.push(arrow(id, sampleCurve(route), [fromTable, toTable], aimAt, CURVED));
       return;
     }
-    const drawnRoute = joinsRows(route, from, to)
-      ? route.map((point, i) =>
-          i === 0 ? offRow(point, from) : i === route.length - 1 ? offRow(point, to) : point,
-        )
-      : elbowRoute(from, to);
+    // D2 may wrap a table's arrow to itself around the whole table.
+    const drawnRoute =
+      fromTable !== toTable && joinsRows(route, from, to)
+        ? route.map((point, i) =>
+            i === 0 ? offRow(point, from) : i === route.length - 1 ? offRow(point, to) : point,
+          )
+        : elbowRoute(from, to);
     elements.push(arrow(id, drawnRoute, [from, to], bindAt, ELBOWED));
   });
 

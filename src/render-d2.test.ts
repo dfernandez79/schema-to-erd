@@ -122,6 +122,16 @@ describe("renderD2", () => {
     expect(output).toContain(`"u": {\n  shape: sql_table\n  "id"`);
   });
 
+  test("hyphenates keywords, but not names, when asked to", () => {
+    const schema = schemaOf([
+      table("sql_table", [column("primary_key", { isForeignKey: true, isUnique: true })]),
+    ]);
+    const output = renderD2(schema, { types: "none", nullableMarkers: false, hyphenated: true });
+    expect(output).toBe(
+      `"sql_table": {\n  shape: sql-table\n  "primary_key" {constraint: [foreign-key; unique]}\n}\n`,
+    );
+  });
+
   test("names the layout engine in d2-config only when given one", () => {
     const schema = schemaOf([table("t", [column("id")])]);
     expect(renderD2(schema, BASE)).toStartWith(`"t": {`);
