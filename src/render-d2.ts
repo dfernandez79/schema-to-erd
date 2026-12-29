@@ -13,7 +13,16 @@ type Size = { width: number; height: number };
 type D2Options = RenderOptions & {
   /** Box sizes by table name, for a caller that sets the text itself. */
   tableSizes?: ReadonlyMap<string, Size>;
+  /**
+   * Spells keywords with hyphens, for the D2 this package bundles, which warns
+   * on stderr about underscores. D2 before 0.3 rejects the hyphens, so source
+   * meant for the user's own D2 keeps the underscores.
+   */
+  hyphenated?: boolean;
 };
+
+const keyword = (word: string, { hyphenated = false }: D2Options): string =>
+  hyphenated ? word.replaceAll("_", "-") : word;
 
 /**
  * Identifiers are quoted unconditionally. A column named `style`,
@@ -49,9 +58,9 @@ const typeLabel = (column: Column, options: RenderOptions): string | undefined =
   return options.types === "full" ? column.fullType : column.baseType;
 };
 
-const renderColumn = (column: Column, options: RenderOptions): string => {
+const renderColumn = (column: Column, options: D2Options): string => {
   const name = quote(columnLabel(column, options));
-  const constraints = constraintsOf(column);
+  const constraints = constraintsOf(column).map(constraint => keyword(constraint, options));
   const suffix =
     constraints.length === 0
       ? ""
@@ -69,7 +78,7 @@ const renderD2 = (schema: Schema, options: D2Options): string => {
     const size = options.tableSizes?.get(table.name);
     return [
       `${quote(table.name)}: {`,
-      "  shape: sql_table",
+      `  shape: ${keyword("sql_table", options)}`,
       ...(size ? [`  width: ${size.width}`, `  height: ${size.height}`] : []),
       ...table.columns.map(column => renderColumn(column, options)),
       "}",
